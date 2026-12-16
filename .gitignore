@@ -14,3 +14,6 @@ wheels/
 
 # Tool caches
 .pytest_cache/
+
+# Uploaded files
+storage/
