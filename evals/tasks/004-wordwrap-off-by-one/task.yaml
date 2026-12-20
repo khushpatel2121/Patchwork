@@ -1,0 +1,4 @@
+title: Word wrap allows lines one character too long
+test_command: pytest -q
+difficulty: easy
+note: Off-by-one in the width comparison.

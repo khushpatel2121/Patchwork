@@ -1,0 +1,4 @@
+title: Discount is divided by 100 twice
+test_command: pytest -q
+difficulty: medium
+note: parse_discount already returns a fraction; pricing divides again.

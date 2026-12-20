@@ -1,0 +1,12 @@
+diff -ru -x __pycache__ -x .pytest_cache repo/wordwrap.py fixed/wordwrap.py
+--- repo/wordwrap.py	2026-12-20 18:12:01
++++ fixed/wordwrap.py	2026-12-20 18:12:01
+@@ -4,7 +4,7 @@
+     for word in text.split():
+         if not current:
+             current = word
+-        elif len(current) + 1 + len(word) <= width + 1:
++        elif len(current) + 1 + len(word) <= width:
+             current += " " + word
+         else:
+             lines.append(current)

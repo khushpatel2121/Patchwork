@@ -1,0 +1,4 @@
+title: Roman numerals ignore subtractive notation
+test_command: pytest -q
+difficulty: medium
+note: Always adds; never subtracts a smaller value before a larger one.

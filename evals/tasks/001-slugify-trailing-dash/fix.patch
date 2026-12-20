@@ -1,0 +1,9 @@
+diff -ru -x __pycache__ -x .pytest_cache repo/slugify.py fixed/slugify.py
+--- repo/slugify.py	2026-12-20 18:12:01
++++ fixed/slugify.py	2026-12-20 18:12:01
+@@ -4,4 +4,4 @@
+ def slugify(text: str) -> str:
+     text = text.lower().strip()
+     text = re.sub(r"[^a-z0-9]+", "-", text)
+-    return text
++    return text.strip("-")

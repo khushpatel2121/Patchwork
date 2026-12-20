@@ -1,0 +1,9 @@
+diff -ru -x __pycache__ -x .pytest_cache repo/pricing.py fixed/pricing.py
+--- repo/pricing.py	2026-12-20 18:12:01
++++ fixed/pricing.py	2026-12-20 18:12:01
+@@ -5,4 +5,4 @@
+     if code is None:
+         return round(price, 2)
+     discount = parse_discount(code)
+-    return round(price - price * discount / 100, 2)
++    return round(price * (1 - discount), 2)

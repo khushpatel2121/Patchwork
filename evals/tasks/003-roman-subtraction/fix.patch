@@ -1,0 +1,16 @@
+diff -ru -x __pycache__ -x .pytest_cache repo/roman.py fixed/roman.py
+--- repo/roman.py	2026-12-20 18:12:01
++++ fixed/roman.py	2026-12-20 18:12:01
+@@ -3,6 +3,10 @@
+ 
+ def roman_to_int(s: str) -> int:
+     total = 0
+-    for ch in s:
+-        total += VALUES[ch]
++    for i, ch in enumerate(s):
++        value = VALUES[ch]
++        if i + 1 < len(s) and value < VALUES[s[i + 1]]:
++            total -= value
++        else:
++            total += value
+     return total

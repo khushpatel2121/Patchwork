@@ -1,0 +1,12 @@
+diff -ru -x __pycache__ -x .pytest_cache repo/intervals.py fixed/intervals.py
+--- repo/intervals.py	2026-12-20 18:12:01
++++ fixed/intervals.py	2026-12-20 18:12:01
+@@ -5,7 +5,7 @@
+     merged = [ordered[0]]
+     for start, end in ordered[1:]:
+         last_start, last_end = merged[-1]
+-        if start < last_end:
++        if start <= last_end:
+             merged[-1] = (last_start, max(last_end, end))
+         else:
+             merged.append((start, end))

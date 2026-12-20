@@ -1,0 +1,4 @@
+title: Slugify leaves dashes at the ends
+test_command: pytest -q
+difficulty: easy
+note: Missing strip("-") after replacing non-alphanumerics.

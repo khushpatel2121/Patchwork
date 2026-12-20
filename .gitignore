@@ -17,3 +17,6 @@ wheels/
 
 # Uploaded files
 storage/
+
+# macOS
+.DS_Store
