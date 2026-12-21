@@ -1,7 +1,9 @@
 import asyncio
+import contextlib
 import os
 import re
 import shlex
+import signal
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,13 +71,21 @@ async def run_tests(test_command: str, workdir: Path, timeout: float) -> TestRes
         env=_safe_env(workdir),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
+        # Own process group: we can kill pytest *and* anything it started, and a
+        # Ctrl+C in the worker's terminal goes to the worker, not straight to pytest.
+        start_new_session=True,
     )
     try:
         stdout, _ = await asyncio.wait_for(process.communicate(), timeout)
     except TimeoutError:
-        process.kill()
-        await process.wait()
         return TestResult(None, 0, 0, 0, True, f"Tests timed out after {timeout:.0f} seconds")
+    finally:
+        # Runs on timeout *and* on cancellation (lost lease, shutdown), so no
+        # pytest process is ever left running after the worker stops waiting.
+        if process.returncode is None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            await process.wait()
 
     output = stdout.decode(errors="replace")
     return TestResult(process.returncode, **parse_counts(output), timed_out=False, output=output)

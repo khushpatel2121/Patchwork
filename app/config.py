@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     worker_max_rounds: int = Field(default=3, ge=1, le=10)
     worker_test_timeout_seconds: float = 60
     worker_poll_seconds: float = 2
+    worker_heartbeat_seconds: float = Field(default=10, gt=0)
+    worker_lease_seconds: float = Field(default=60, gt=0)
+    worker_reap_interval_seconds: float = Field(default=30, gt=0)
+    worker_max_attempts: int = Field(default=3, ge=1)
+    # Must stay below the container platform's stop timeout (ECS defaults to 30s),
+    # or the platform kills the worker before it can hand the run back.
+    worker_shutdown_grace_seconds: float = Field(default=20, gt=0, lt=30)
+
+    stream_poll_seconds: float = Field(default=1, gt=0)
+    stream_keepalive_seconds: float = Field(default=15, gt=0)
 
     @field_validator("database_url")
     @classmethod
@@ -38,6 +48,16 @@ class Settings(BaseSettings):
     @classmethod
     def resolve_storage_dir(cls, value: Path) -> Path:
         return value if value.is_absolute() else PROJECT_ROOT / value
+
+    @model_validator(mode="after")
+    def lease_outlasts_heartbeats(self) -> "Settings":
+        # A healthy worker must get several heartbeats in per lease, or the reaper
+        # takes runs away from workers that are still working on them.
+        if self.worker_lease_seconds < 3 * self.worker_heartbeat_seconds:
+            raise ValueError(
+                "WORKER_LEASE_SECONDS must be at least 3x WORKER_HEARTBEAT_SECONDS"
+            )
+        return self
 
 
 @lru_cache

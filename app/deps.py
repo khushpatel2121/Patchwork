@@ -36,6 +36,11 @@ async def get_current_user_id(
     settings: SettingsDep,
     session: SessionDep,
 ) -> UUID:
+    return await authenticate(token, settings, session)
+
+
+async def authenticate(token: str, settings: Settings, session: AsyncSession) -> UUID:
+    """Turn a token into a user id, or raise 401. Usable outside of dependencies."""
     unauthorized = HTTPException(
         status_code=401,
         detail="Invalid or expired token",
