@@ -15,8 +15,11 @@ FILE: path/to/file.py
 Only include files you changed. Do not add any other text."""
 
 
-def build_user_prompt(files: dict[str, str], test_output: str) -> str:
-    parts = ["Project files:\n"]
+def build_user_prompt(files: dict[str, str], test_output: str, feedback: str | None = None) -> str:
+    parts = []
+    if feedback:
+        parts.append(f"Note: {feedback}\n")
+    parts.append("Project files:\n")
     for path, content in sorted(files.items()):
         parts.append(f"FILE: {path}\n```python\n{content}```\n")
 

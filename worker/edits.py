@@ -19,9 +19,12 @@ class InvalidEdit(ValueError):
 def read_source_files(root: Path) -> dict[str, str]:
     files = {}
     for path in sorted(root.rglob("*.py")):
-        if "__pycache__" in path.parts:
+        if "__pycache__" in path.parts or path.name.startswith("._"):
             continue
-        files[path.relative_to(root).as_posix()] = path.read_text()
+        try:
+            files[path.relative_to(root).as_posix()] = path.read_text()
+        except UnicodeDecodeError:
+            continue
     return files
 
 
