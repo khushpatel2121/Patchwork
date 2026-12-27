@@ -1,3 +1,24 @@
+# Run everything:            docker compose up --build
+# Scale the workers:         docker compose up -d --scale worker=2
+# Follow the worker's logs:  docker compose logs -f worker
+
+# Settings shared by every container built from our image. Fields starting with
+# "x-" are ignored by Compose; they exist only so we can reuse them with anchors.
+x-app-env: &app-env
+  # Containers reach each other by service name, so the database is "db", not localhost.
+  DATABASE_URL: postgresql+psycopg://patchwork:patchwork@db:5432/patchwork
+  STORAGE_DIR: /app/storage
+
+x-app: &app
+  build: .
+  image: patchwork:dev
+  env_file: .env          # secrets such as JWT_SECRET
+  environment:            # overrides values in .env that differ inside Docker
+    <<: *app-env
+  # tini as PID 1: cleans up leftover child processes (from pytest) and passes
+  # SIGTERM on to our Python process, so graceful shutdown still works.
+  init: true
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -14,5 +35,51 @@ services:
       interval: 2s
       retries: 10
 
+  # Runs the migrations once, then exits. api and worker wait for it to succeed,
+  # so several containers never race to migrate the database.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # The slim image has no curl, so the check uses Python.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "worker.main"]
+    environment:
+      # A service's own `environment` replaces the anchor's instead of adding to it,
+      # so merge the shared values back in first.
+      <<: *app-env
+      # Ollama runs on the Mac, outside Docker. Colima forwards this name to the
+      # Mac's localhost, so Ollama doesn't need to listen on the network.
+      LLM_BASE_URL: http://host.docker.internal:11434/v1
+    volumes:
+      - storage:/app/storage   # same volume as api: it saves uploads, we read them
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # not needed on Colima; helps on Linux
+    # Docker's default is 10s before a force-kill. The worker's shutdown grace is
+    # 20s, so give it longer, or Docker kills it in the middle of a hand-back.
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
+  storage:

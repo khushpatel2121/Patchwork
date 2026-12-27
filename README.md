@@ -26,7 +26,7 @@ The interesting part is less the prompt and more the distributed-systems plumbin
 - **Live progress over SSE**: `/runs/{id}/stream` pushes each step as it lands, supports `Last-Event-ID` resume, and sends keep-alives.
 - **Model-agnostic**: talks to any OpenAI-compatible `/chat/completions` endpoint. It defaults to a local `qwen2.5-coder:7b` on Ollama, with deterministic `temperature=0`.
 - **Defensive by default**: JWT auth with Argon2 password hashing, per-user ownership checks on every query, tarball validation (size, entry count, symlinks, `..` paths), `pytest`-only test commands enforced in the API, the DB, and the runner.
-- **56 tests**, including a 16-test reliability suite that simulates dead workers, lost leases, DB drops, and concurrent takeovers.
+- **59 tests**, including a 19-test reliability suite that simulates dead workers, lost leases, DB drops, and concurrent takeovers.
 
 ---
 
@@ -100,7 +100,7 @@ flowchart LR
 tests/test_api.py           11  auth, ownership isolation, upload validation, command injection
 tests/test_edits.py         15  reply parsing, test-file protection, patch generation edge cases
 tests/test_worker.py        11  end-to-end fix loop with a fake model: pass, multi-round, fail, error paths
-tests/test_reliability.py   16  heartbeats, lost leases, reaper, crash recovery, graceful hand-back,
+tests/test_reliability.py   19  heartbeats, lost leases, reaper, crash recovery, graceful hand-back,
                                 DB drops, finish retries, two workers × five runs processed exactly once
 tests/test_stream.py         3  SSE ordering, Last-Event-ID resume, cross-user 404
 ```
@@ -195,7 +195,7 @@ worker/
   model_client.py    OpenAI-compatible client and a fake for tests
 migrations/          Alembic, hand-written SQL schema with CHECK constraints
 evals/               Planted-bug benchmark tasks and a verifier
-tests/               56 tests against real Postgres
+tests/               59 tests against real Postgres
 ```
 
 ---
